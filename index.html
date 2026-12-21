@@ -3,157 +3,85 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
-  <title>Blok Haritası</title>
+  <title>10000 Blok</title>
   <style>
     * { box-sizing: border-box; }
     body { margin: 0; font-family: system-ui, sans-serif; background: #f4f6f8; overflow: hidden; }
-
-    #viewport {
-      width: 100vw;
-      height: 100vh;
-      overflow: auto;
-      touch-action: pan-x pan-y;
-      cursor: grab;
-      padding: 16px;
-    }
-
+    #viewport { width: 100vw; height: 100vh; overflow: auto; padding: 12px; }
     #grid {
       display: grid;
-      grid-template-columns: repeat(var(--cols, 10), 110px);
+      grid-template-columns: repeat(10, minmax(64px, 1fr));
       gap: 6px;
       transform-origin: 0 0;
-      transition: transform 0.08s linear;
-      width: max-content;
+      width: 900px;
     }
-
     .block {
-      height: 76px;
+      height: 64px;
       border-radius: 8px;
-      border: 1px solid #d0d7de;
-      background: #ffffff;
-      padding: 6px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      padding: 5px;
       font-size: 11px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       overflow: hidden;
     }
-    .block.filled {
-      background: #dbeafe;
-      border-color: #3b82f6;
-      color: #0f172a;
-      font-weight: 600;
-    }
-
-    #grid.lod-far .b-title,
-    #grid.lod-far .b-id,
-    #grid.lod-far .b-link { display: none; }
-    #grid.lod-far .block { border-radius: 3px; }
-
+    .block.filled { background: #dbeafe; border-color: #2563eb; font-weight: 600; }
+    #grid.lod-far .b-title, #grid.lod-far .b-id, #grid.lod-far .b-link { display: none; }
     #grid.lod-mid .b-link { display: none; }
-
-    #grid.lod-near .b-title { white-space: normal; line-height: 1.2; }
-
     .zoom-bar {
-      position: fixed;
-      right: 16px;
-      bottom: 16px;
-      display: flex;
-      gap: 6px;
-      align-items: center;
-      background: #0f172a;
-      color: #fff;
-      padding: 6px 10px;
-      border-radius: 999px;
-      box-shadow: 0 6px 20px rgba(0,0,0,0.2);
-      z-index: 50;
+      position: fixed; right: 16px; bottom: 16px; display: flex; gap: 6px; align-items: center;
+      background: #0f172a; color: #fff; padding: 6px 10px; border-radius: 999px; z-index: 50;
     }
     .zoom-bar button {
-      border: 0;
-      background: #334155;
-      color: #fff;
-      width: 30px;
-      height: 30px;
-      border-radius: 50%;
-      font-size: 16px;
-      cursor: pointer;
+      border: 0; background: #334155; color: #fff; width: 30px; height: 30px; border-radius: 50%; font-size: 16px;
     }
     .zoom-bar span { min-width: 46px; text-align: center; font-size: 13px; }
   </style>
 </head>
 <body>
-
-  <div id="viewport">
-    <div id="grid"></div>
-  </div>
-
+  <div id="viewport"><div id="grid"></div></div>
   <div class="zoom-bar">
-    <button id="zoomOut" title="Küçült">−</button>
+    <button id="zoomOut">−</button>
     <span id="zoomLabel">100%</span>
-    <button id="zoomIn" title="Büyüt">+</button>
-    <button id="zoomReset" title="Sıfırla">↺</button>
+    <button id="zoomIn">+</button>
+    <button id="zoomReset">↺</button>
   </div>
-
   <script>
     const TOTAL_BLOCKS = 10000;
-    const COLS = 50;
-    const DEMO_RENDER_LIMIT = 500;
-
-    const grid = document.getElementById('grid');
-    const viewport = document.getElementById('viewport');
-    const zoomLabel = document.getElementById('zoomLabel');
-
-    grid.style.setProperty('--cols', COLS);
-
-    const demoBlocks = {
-      1: { title: 'Mustafa Celal', url: 'https://example.com/1' },
-      2: { title: 'Hebei Kaiyi', url: 'https://example.com/2' },
-      3: { title: 'ThermoGlo', url: 'https://example.com/3' },
-      4: { title: 'İzmir Su Arıtma', url: 'https://example.com/4' },
-      5: { title: 'Banivawear', url: 'https://example.com/5' },
+    const RENDER_LIMIT = 200;
+    const demo = {
+      1: ['Mustafa Celal', 'https://example.com/1'],
+      2: ['Hebei Kaiyi', 'https://example.com/2'],
+      3: ['ThermoGlo', 'https://example.com/3'],
+      4: ['İzmir Su Arıtma', 'https://example.com/4'],
+      5: ['Banivawear', 'https://example.com/5']
     };
-
+    const grid = document.getElementById('grid');
     const frag = document.createDocumentFragment();
-    for (let id = 1; id <= Math.min(TOTAL_BLOCKS, DEMO_RENDER_LIMIT); id++) {
-      const data = demoBlocks[id];
+    for (let i = 1; i <= Math.min(TOTAL_BLOCKS, RENDER_LIMIT); i++) {
+      const d = demo[i];
       const el = document.createElement('div');
-      el.className = 'block' + (data ? ' filled' : '');
-      el.dataset.id = id;
-      el.innerHTML = `
-        <span class="b-id">#${id}</span>
-        <span class="b-title">${data ? data.title : 'Boş'}</span>
-        ${data ? `<a class="b-link" href="${data.url}" target="_blank" rel="noopener noreferrer">Ürüne Git ↗</a>` : ''}
-      `;
+      el.className = 'block' + (d ? ' filled' : '');
+      el.innerHTML = `<span class="b-id">#${i}</span><span class="b-title">${d ? d[0] : 'Boş'}</span>${d ? `<a class="b-link" href="${d[1]}" target="_blank" rel="noopener noreferrer">Git ↗</a>` : ''}`;
       frag.appendChild(el);
     }
     grid.appendChild(frag);
 
     let scale = 1;
-    const MIN_SCALE = 0.25;
-    const MAX_SCALE = 2.0;
-
-    function applyZoom(next) {
-      scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, next));
+    const label = document.getElementById('zoomLabel');
+    function setZoom(v) {
+      scale = Math.min(2, Math.max(0.3, Number(v.toFixed(2))));
       grid.style.transform = `scale(${scale})`;
-      zoomLabel.textContent = `${Math.round(scale * 100)}%`;
-
-      grid.classList.remove('lod-far', 'lod-mid', 'lod-near');
+      label.textContent = `${Math.round(scale * 100)}%`;
+      grid.classList.remove('lod-far', 'lod-mid');
       if (scale < 0.6) grid.classList.add('lod-far');
       else if (scale < 1.2) grid.classList.add('lod-mid');
-      else grid.classList.add('lod-near');
     }
-
-    document.getElementById('zoomIn').onclick = () => applyZoom(scale + 0.2);
-    document.getElementById('zoomOut').onclick = () => applyZoom(scale - 0.2);
-    document.getElementById('zoomReset').onclick = () => applyZoom(1);
-
-    viewport.addEventListener('wheel', (e) => {
-      if (!e.ctrlKey && !e.metaKey) return;
-      e.preventDefault();
-      applyZoom(scale + (e.deltaY < 0 ? 0.1 : -0.1));
-    }, { passive: false });
-
-    let startDist = null;
-    let startScale = 1;
-    viewport.addEventListener('touchstart', (e) => {
-      if (e.touches.length === 
+    document.getElementById('zoomIn').onclick = () => setZoom(scale + 0.2);
+    document.getElementById('zoomOut').onclick = () => setZoom(scale - 0.2);
+    document.getElementById('zoomReset').onclick = () => setZoom(1);
+  </script>
+</body>
+</html>
