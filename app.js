@@ -32,7 +32,8 @@
       d.href = demo.url;
       d.target = '_blank';
       d.rel = 'noopener noreferrer';
-      d.title = demo.label || `Blok ${key}`;
+      d.title = demo.label || `Blok ${key}`; const t = document.createElement('span'); t.textContent = demo.label || ''; d.appendChild(t);
+
     } else {
       d.onclick = () => {
         if (saved.has(i)) {
