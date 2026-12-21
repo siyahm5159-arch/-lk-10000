@@ -7,7 +7,7 @@
   <style>
     * { box-sizing: border-box; }
     body { margin: 0; font-family: system-ui, sans-serif; background: #f4f6f8; overflow: hidden; }
-    #viewport { width: 100vw; height: 100vh; overflow: auto; padding: 12px; }
+    #viewport { width: 100vw; height: 100vh; overflow: auto; padding: 12px 12px 84px; }
     #grid {
       display: grid;
       grid-template-columns: repeat(10, minmax(64px, 1fr));
@@ -16,7 +16,7 @@
       width: 900px;
     }
     .block {
-      height: 64px;
+      height: 70px;
       border-radius: 8px;
       border: 1px solid #cbd5e1;
       background: #fff;
@@ -26,8 +26,17 @@
       flex-direction: column;
       justify-content: space-between;
       overflow: hidden;
+      cursor: pointer;
     }
     .block.filled { background: #dbeafe; border-color: #2563eb; font-weight: 600; }
+    .b-link {
+      color: #1d4ed8;
+      text-decoration: none;
+      font-size: 10px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
     #grid.lod-far .b-title, #grid.lod-far .b-id, #grid.lod-far .b-link { display: none; }
     #grid.lod-mid .b-link { display: none; }
     .zoom-bar {
@@ -38,6 +47,21 @@
       border: 0; background: #334155; color: #fff; width: 30px; height: 30px; border-radius: 50%; font-size: 16px;
     }
     .zoom-bar span { min-width: 46px; text-align: center; font-size: 13px; }
+    #modal {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 80;
+    }
+    #modal.open { display: flex; }
+    .modal-card {
+      width: 100%; max-width: 360px; background: #fff; border-radius: 14px; padding: 16px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.25);
+    }
+    .modal-card h2 { margin: 4px 0 8px; font-size: 18px; }
+    .modal-card p { margin: 0 0 14px; color: #475569; font-size: 13px; }
+    .modal-actions { display: flex; gap: 8px; justify-content: flex-end; }
+    .btn { border: 0; border-radius: 8px; padding: 9px 14px; font-size: 13px; font-weight: 600; }
+    .btn-close { background: #e2e8f0; color: #0f172a; }
+    .btn-go { background: #2563eb; color: #fff; text-decoration: none; display: inline-flex; align-items: center; }
   </style>
 </head>
 <body>
@@ -48,26 +72,62 @@
     <button id="zoomIn">+</button>
     <button id="zoomReset">↺</button>
   </div>
+  <div id="modal" aria-hidden="true">
+    <div class="modal-card">
+      <div id="mId" style="font-size:12px;color:#64748b;"></div>
+      <h2 id="mTitle"></h2>
+      <p id="mDesc"></p>
+      <div class="modal-actions">
+        <button class="btn btn-close" id="mClose">Kapat</button>
+        <a class="btn btn-go" id="mGo" target="_blank" rel="noopener noreferrer">Ürüne Git ↗</a>
+      </div>
+    </div>
+  </div>
   <script>
     const TOTAL_BLOCKS = 10000;
     const RENDER_LIMIT = 200;
     const demo = {
-      1: ['Mustafa Celal', 'https://example.com/1'],
-      2: ['Hebei Kaiyi', 'https://example.com/2'],
-      3: ['ThermoGlo', 'https://example.com/3'],
-      4: ['İzmir Su Arıtma', 'https://example.com/4'],
-      5: ['Banivawear', 'https://example.com/5']
+      1: ['Mustafa Celal', 'https://example.com/1', 'Öne çıkan mağaza bloğu'],
+      2: ['Hebei Kaiyi', 'https://example.com/2', 'Endüstriyel ürün vitrini'],
+      3: ['ThermoGlo', 'https://example.com/3', 'Isıtma ve iklimlendirme'],
+      4: ['İzmir Su Arıtma', 'https://example.com/4', 'Filtre ve arıtma çözümleri'],
+      5: ['Banivawear', 'https://example.com/5', 'Tekstil ve giyim koleksiyonu']
     };
     const grid = document.getElementById('grid');
     const frag = document.createDocumentFragment();
+    const modal = document.getElementById('modal');
+    const mId = document.getElementById('mId');
+    const mTitle = document.getElementById('mTitle');
+    const mDesc = document.getElementById('mDesc');
+    const mGo = document.getElementById('mGo');
+
+    function openModal(id, d) {
+      mId.textContent = `Blok #${id}`;
+      mTitle.textContent = d ? d[0] : 'Boş Blok';
+      mDesc.textContent = d ? d[2] : 'Bu blok henüz bir ürün veya mağaza ile eşleştirilmedi.';
+      if (d && d[1]) {
+        mGo.href = d[1];
+        mGo.style.display = 'inline-flex';
+      } else {
+        mGo.style.display = 'none';
+      }
+      modal.classList.add('open');
+    }
+
     for (let i = 1; i <= Math.min(TOTAL_BLOCKS, RENDER_LIMIT); i++) {
       const d = demo[i];
       const el = document.createElement('div');
       el.className = 'block' + (d ? ' filled' : '');
       el.innerHTML = `<span class="b-id">#${i}</span><span class="b-title">${d ? d[0] : 'Boş'}</span>${d ? `<a class="b-link" href="${d[1]}" target="_blank" rel="noopener noreferrer">Git ↗</a>` : ''}`;
+      const link = el.querySelector('.b-link');
+      if (link) link.addEventListener('click', (e) => e.stopPropagation());
+      el.addEventListener('click', () => openModal(i, d));
       frag.appendChild(el);
     }
     grid.appendChild(frag);
+
+    document.getElementById('mClose').onclick = () => modal.classList.remove('open');
+    modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.remove('open'); });
 
     let scale = 1;
     const label = document.getElementById('zoomLabel');
