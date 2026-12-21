@@ -15,24 +15,7 @@
   <h1>10000 Blok</h1>
   <div id="info">0 / 10000 seçili</div>
   <div class="grid" id="grid"></div>
-  <script>
-    const grid = document.getElementById('grid');
-    const info = document.getElementById('info');
-    const saved = new Set(JSON.parse(localStorage.getItem('blocks_10000') || '[]'));
-    const frag = document.createDocumentFragment();
-    for (let i = 0; i < 10000; i++) {
-      const d = document.createElement('div');
-      d.className = 'cell' + (saved.has(i) ? ' on' : '');
-      d.onclick = () => {
-        if (saved.has(i)) { saved.delete(i); d.classList.remove('on'); }
-        else { saved.add(i); d.classList.add('on'); }
-        localStorage.setItem('blocks_10000', JSON.stringify([...saved]));
-        info.textContent = `${saved.size} / 10000 seçili`;
-      };
-      frag.appendChild(d);
-    }
-    grid.appendChild(frag);
-    info.textContent = `${saved.size} / 10000 seçili`;
-  </script>
+<script src="/app.js"></script>
+
 </body>
 </html>
