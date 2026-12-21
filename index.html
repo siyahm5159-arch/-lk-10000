@@ -3,50 +3,77 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
-  <title>10000 Blok</title>
+  <title>100.000 Blok Haritası</title>
   <style>
     * { box-sizing: border-box; }
-    body { margin: 0; font-family: system-ui, sans-serif; background: #f4f6f8; overflow: hidden; }
-    #viewport { width: 100vw; height: 100vh; overflow: auto; padding: 12px 12px 84px; }
+    body { margin: 0; font-family: system-ui, sans-serif; background: #f4f6f8; color: #0f172a; overflow: hidden; }
+
+    /* Üst Kontrol Çubuğu: Arama + Lejant */
+    .topbar {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 60;
+      background: #ffffff; border-bottom: 1px solid #cbd5e1;
+      padding: 8px 12px; display: flex; flex-wrap: wrap; gap: 8px;
+      align-items: center; justify-content: space-between;
+      box-shadow: 0 2px 8px rgba(15,23,42,0.06);
+    }
+    .search-box { display: flex; gap: 6px; flex: 1; min-width: 190px; }
+    .search-box input {
+      flex: 1; padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px;
+    }
+    .search-box button {
+      border: 0; background: #0f172a; color: #fff; padding: 7px 12px; border-radius: 8px; font-size: 13px; cursor: pointer;
+    }
+    .legend { display: flex; gap: 10px; align-items: center; font-size: 12px; color: #334155; }
+    .legend-item { display: inline-flex; align-items: center; gap: 4px; }
+    .dot { width: 12px; height: 12px; border-radius: 3px; display: inline-block; border: 1px solid #cbd5e1; }
+    .dot.filled { background: #dbeafe; border-color: #2563eb; }
+    .dot.empty { background: #ffffff; }
+    .stats { font-size: 11px; color: #64748b; }
+
+    /* Harita Alanı */
+    #viewport {
+      width: 100vw; height: 100vh; overflow: auto;
+      padding: 96px 12px 84px; /* Üst bar ve alt zoom için boşluk */
+    }
     #grid {
       display: grid;
-      grid-template-columns: repeat(10, minmax(64px, 1fr));
+      grid-template-columns: repeat(10, minmax(84px, 1fr));
       gap: 6px;
       transform-origin: 0 0;
-      width: 900px;
+      width: 960px;
     }
     .block {
-      height: 70px;
-      border-radius: 8px;
-      border: 1px solid #cbd5e1;
-      background: #fff;
-      padding: 5px;
-      font-size: 11px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      overflow: hidden;
-      cursor: pointer;
+      height: 76px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff;
+      padding: 6px; font-size: 11px; display: flex; flex-direction: column;
+      justify-content: space-between; overflow: hidden; cursor: pointer;
     }
     .block.filled { background: #dbeafe; border-color: #2563eb; font-weight: 600; }
-    .b-link {
-      color: #1d4ed8;
-      text-decoration: none;
-      font-size: 10px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+    .block.highlight { outline: 3px solid #f59e0b; outline-offset: 1px; }
+    .b-title {
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+      overflow: hidden; line-height: 1.2;
     }
+    .b-link {
+      color: #1d4ed8; text-decoration: none; font-size: 10px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+
+    /* LOD Kuralları */
     #grid.lod-far .b-title, #grid.lod-far .b-id, #grid.lod-far .b-link { display: none; }
     #grid.lod-mid .b-link { display: none; }
+
+    /* Zoom Bar */
     .zoom-bar {
       position: fixed; right: 16px; bottom: 16px; display: flex; gap: 6px; align-items: center;
       background: #0f172a; color: #fff; padding: 6px 10px; border-radius: 999px; z-index: 50;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.2);
     }
     .zoom-bar button {
-      border: 0; background: #334155; color: #fff; width: 30px; height: 30px; border-radius: 50%; font-size: 16px;
+      border: 0; background: #334155; color: #fff; width: 30px; height: 30px; border-radius: 50%; font-size: 16px; cursor: pointer;
     }
     .zoom-bar span { min-width: 46px; text-align: center; font-size: 13px; }
+
+    /* Önizleme Modalı */
     #modal {
       position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
       display: none; align-items: center; justify-content: center; padding: 16px; z-index: 80;
@@ -56,57 +83,79 @@
       width: 100%; max-width: 360px; background: #fff; border-radius: 14px; padding: 16px;
       box-shadow: 0 16px 40px rgba(0, 0, 0, 0.25);
     }
-    .modal-card h2 { margin: 4px 0 8px; font-size: 18px; }
-    .modal-card p { margin: 0 0 14px; color: #475569; font-size: 13px; }
+    .modal-card h2 { margin: 4px 0 8px; font-size: 17px; line-height: 1.3; }
+    .modal-card p { margin: 0 0 14px; color: #475569; font-size: 13px; word-break: break-all; }
     .modal-actions { display: flex; gap: 8px; justify-content: flex-end; }
-    .btn { border: 0; border-radius: 8px; padding: 9px 14px; font-size: 13px; font-weight: 600; }
+    .btn { border: 0; border-radius: 8px; padding: 9px 14px; font-size: 13px; font-weight: 600; cursor: pointer; }
     .btn-close { background: #e2e8f0; color: #0f172a; }
     .btn-go { background: #2563eb; color: #fff; text-decoration: none; display: inline-flex; align-items: center; }
   </style>
 </head>
 <body>
+
+  <div class="topbar">
+    <div class="search-box">
+      <input id="searchInput" type="text" placeholder="Blok no (1-100000) veya ürün ara..." />
+      <button id="searchBtn">Bul</button>
+    </div>
+    <div class="legend">
+      <span class="legend-item"><i class="dot filled"></i> Dolu (10)</span>
+      <span class="legend-item"><i class="dot empty"></i> Boş</span>
+      <span class="stats">Toplam: 100.000</span>
+    </div>
+  </div>
+
   <div id="viewport"><div id="grid"></div></div>
+
   <div class="zoom-bar">
     <button id="zoomOut">−</button>
     <span id="zoomLabel">100%</span>
     <button id="zoomIn">+</button>
     <button id="zoomReset">↺</button>
   </div>
+
   <div id="modal" aria-hidden="true">
     <div class="modal-card">
       <div id="mId" style="font-size:12px;color:#64748b;"></div>
       <h2 id="mTitle"></h2>
-      <p id="mDesc"></p>
+      <p id="mUrl"></p>
       <div class="modal-actions">
         <button class="btn btn-close" id="mClose">Kapat</button>
         <a class="btn btn-go" id="mGo" target="_blank" rel="noopener noreferrer">Ürüne Git ↗</a>
       </div>
     </div>
   </div>
+
   <script>
-    const TOTAL_BLOCKS = 10000;
-    const RENDER_LIMIT = 200;
-    const demo = {
-      1: ['Mustafa Celal', 'https://example.com/1', 'Öne çıkan mağaza bloğu'],
-      2: ['Hebei Kaiyi', 'https://example.com/2', 'Endüstriyel ürün vitrini'],
-      3: ['ThermoGlo', 'https://example.com/3', 'Isıtma ve iklimlendirme'],
-      4: ['İzmir Su Arıtma', 'https://example.com/4', 'Filtre ve arıtma çözümleri'],
-      5: ['Banivawear', 'https://example.com/5', 'Tekstil ve giyim koleksiyonu']
+    const TOTAL_BLOCKS = 100000;
+    const RENDER_LIMIT = 300; // Performans için ekranda çizilen aktif blok sayısı
+
+    const blocksData = {
+      "1": { "status": "demo", "label": "Mustafa Celik - Kumandalı Kararan Cam", "url": "https://vt.tiktok.com/ZSGG1Lq8M/" },
+      "2": { "status": "demo", "label": "Hebei Kaiyi Auto Accessories Co., Ltd. - Araba Paspası", "url": "https://vt.tiktok.com/ZSGG1uBBB/" },
+      "3": { "status": "demo", "label": "ThermoGlow - Dokunmatik Termal Eldiven", "url": "https://www.facebook.com/share/1LB1Ci32tq/" },
+      "4": { "status": "demo", "label": "İzmir Su Arıtma Merkezi - Su Arıtma Sistemleri", "url": "https://www.facebook.com/share/1MagtXVxE6/" },
+      "5": { "status": "demo", "label": "Banivawear - Su ve Rüzgar Geçirmez Peluş Giyim", "url": "https://www.facebook.com/share/1D39rTcpcS/" },
+      "6": { "status": "demo", "label": "Kamp ve Ötesi - Kamp Ekipmanları ve Giyim", "url": "https://www.facebook.com/share/19zJv6Apu1/" },
+      "7": { "status": "demo", "label": "Otowix - Oto Aksesuarları ve Bakım", "url": "https://www.facebook.com/share/1FJpLUDfVH/" },
+      "8": { "status": "demo", "label": "Krypton Forge Labs - Özel Ev Mobilyası ve Banyo/Mutfak Dolapları", "url": "https://www.facebook.com/share/1Sox4oeNKH/" },
+      "9": { "status": "demo", "label": "perininsihirlimutfağı - Mutfak ve Yemek Tarifleri", "url": "https://www.facebook.com/share/1J8hxBWdxo/" },
+      "10": { "status": "demo", "label": "Galumora - Nem Emici Torba", "url": "https://galumora.myshopify.com/products/moisture-absorber-bag" }
     };
+
     const grid = document.getElementById('grid');
-    const frag = document.createDocumentFragment();
     const modal = document.getElementById('modal');
     const mId = document.getElementById('mId');
     const mTitle = document.getElementById('mTitle');
-    const mDesc = document.getElementById('mDesc');
+    const mUrl = document.getElementById('mUrl');
     const mGo = document.getElementById('mGo');
 
     function openModal(id, d) {
-      mId.textContent = `Blok #${id}`;
-      mTitle.textContent = d ? d[0] : 'Boş Blok';
-      mDesc.textContent = d ? d[2] : 'Bu blok henüz bir ürün veya mağaza ile eşleştirilmedi.';
-      if (d && d[1]) {
-        mGo.href = d[1];
+      mId.textContent = `Blok #${id} / ${TOTAL_BLOCKS.toLocaleString('tr-TR')}`;
+      mTitle.textContent = d ? d.label : 'Boş Blok';
+      mUrl.textContent = d ? d.url : 'Bu blok henüz bir ürün veya mağaza ile eşleştirilmedi.';
+      if (d && d.url) {
+        mGo.href = d.url;
         mGo.style.display = 'inline-flex';
       } else {
         mGo.style.display = 'none';
@@ -114,11 +163,13 @@
       modal.classList.add('open');
     }
 
+    const frag = document.createDocumentFragment();
     for (let i = 1; i <= Math.min(TOTAL_BLOCKS, RENDER_LIMIT); i++) {
-      const d = demo[i];
+      const d = blocksData[String(i)];
       const el = document.createElement('div');
       el.className = 'block' + (d ? ' filled' : '');
-      el.innerHTML = `<span class="b-id">#${i}</span><span class="b-title">${d ? d[0] : 'Boş'}</span>${d ? `<a class="b-link" href="${d[1]}" target="_blank" rel="noopener noreferrer">Git ↗</a>` : ''}`;
+      el.dataset.id = i;
+      el.innerHTML = `<span class="b-id">#${i}</span><span class="b-title">${d ? d.label : 'Boş'}</span>${d ? `<a class="b-link" href="${d.url}" target="_blank" rel="noopener noreferrer">Git ↗</a>` : ''}`;
       const link = el.querySelector('.b-link');
       if (link) link.addEventListener('click', (e) => e.stopPropagation());
       el.addEventListener('click', () => openModal(i, d));
@@ -129,6 +180,43 @@
     document.getElementById('mClose').onclick = () => modal.classList.remove('open');
     modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.remove('open'); });
 
+    // Arama İşlevi
+    function runSearch() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      document.querySelectorAll('.block.highlight').forEach(el => el.classList.remove('highlight'));
+      if (!q) return;
+
+      let targetId = null;
+      if (/^\d+$/.test(q)) {
+        const num = Number(q);
+        if (num >= 1 && num <= TOTAL_BLOCKS) targetId = num;
+      } else {
+        for (const [id, item] of Object.entries(blocksData)) {
+          if (item.label.toLowerCase().includes(q) || item.url.toLowerCase().includes(q)) {
+            targetId = Number(id);
+            break;
+          }
+        }
+      }
+
+      if (!targetId) {
+        alert('Eşleşen blok bulunamadı.');
+        return;
+      }
+      const el = document.querySelector(`.block[data-id="${targetId}"]`);
+      if (el) {
+        el.classList.add('highlight');
+        el.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+      } else {
+        openModal(targetId, blocksData[String(targetId)]);
+      }
+    }
+    document.getElementById('searchBtn').onclick = runSearch;
+    document.getElementById('searchInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') runSearch();
+    });
+
+    // Zoom + LOD
     let scale = 1;
     const label = document.getElementById('zoomLabel');
     function setZoom(v) {
@@ -142,6 +230,7 @@
     document.getElementById('zoomIn').onclick = () => setZoom(scale + 0.2);
     document.getElementById('zoomOut').onclick = () => setZoom(scale - 0.2);
     document.getElementById('zoomReset').onclick = () => setZoom(1);
+    setZoom(1);
   </script>
 </body>
 </html>
