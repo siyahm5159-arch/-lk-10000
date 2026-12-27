@@ -225,7 +225,7 @@
       grid.style.transform = `scale(${scale})`;
       label.textContent = `${Math.round(scale * 100)}%`;
       grid.classList.remove('lod-far', 'lod-mid');
-      if (scale < 0.6) grid.classList.add('lod-far');
+      if (scale < 0.4) grid.classList.add('lod-far');
       else if (scale < 1.2) grid.classList.add('lod-mid');
     }
     document.getElementById('zoomIn').onclick = () => setZoom(scale + 0.2);
